@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Куриная Ферма</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root { --bg: #1a1c29; --card: #252838; --accent: #ffb703; --green: #06d6a0; --text: #ffffff; --muted: #8d99ae; }
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; padding: 16px 16px 40px 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 14px 18px; border-radius: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom: 16px; }
+        .stat { display: flex; flex-direction: column; }
+        .stat-label { font-size: 12px; color: var(--muted); }
+        .stat-val { font-size: 20px; font-weight: 800; color: var(--accent); }
+        .stat-val.eggs { color: #fff; }
+        .farm-zone { background: linear-gradient(180deg, #2b5876 0%, #4e4376 100%); border-radius: 22px; padding: 20px; text-align: center; position: relative; overflow: hidden; margin-bottom: 16px; border: 2px solid rgba(255,255,255,0.1); }
+        .main-chicken { font-size: 84px; display: inline-block; cursor: pointer; transition: transform 0.1s; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.4)); }
+        .main-chicken:active { transform: scale(0.88) rotate(-5deg); }
+        .income-badge { background: rgba(0,0,0,0.35); padding: 6px 14px; border-radius: 20px; font-size: 13px; display: inline-block; margin-top: 8px; }
+        .coop-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; min-height: 32px; font-size: 24px; }
+        .sell-btn { background: var(--green); color: #0b251c; border: none; width: 100%; padding: 16px; border-radius: 16px; font-size: 17px; font-weight: 800; cursor: pointer; margin-bottom: 18px; box-shadow: 0 6px 20px rgba(6, 214, 160, 0.3); transition: transform 0.1s; }
+        .sell-btn:active { transform: scale(0.97); }
+        .sell-btn:disabled { background: #3a3f54; color: #78809b; box-shadow: none; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tab { flex: 1; padding: 10px; background: var(--card); border: none; color: var(--muted); border-radius: 12px; font-weight: 700; cursor: pointer; }
+        .tab.active { background: var(--accent); color: #1a1c29; }
+        .shop-list { display: flex; flex-direction: column; gap: 10px; }
+        .item-card { background: var(--card); padding: 14px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .item-info { display: flex; align-items: center; gap: 12px; }
+        .item-icon { font-size: 32px; }
+        .item-title { font-weight: 700; font-size: 15px; }
+        .item-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .buy-btn { background: var(--accent); color: #1a1c29; border: none; padding: 10px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; min-width: 85px; }
+        .buy-btn:disabled { background: #3a3f54; color: #78809b; }
+        .float-text { position: fixed; pointer-events: none; font-weight: 800; font-size: 18px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5); animation: floatUp 0.8s ease-out forwards; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-50px) scale(1.2); } }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div class="stat"><span class="stat-label">МОНЕТЫ</span><span class="stat-val" id="coins">100 💰</span></div>
+    <div class="stat" style="text-align: right;"><span class="stat-label">ЯЙЦА НА СКЛАДЕ</span><span class="stat-val eggs" id="eggs">0 🥚</span></div>
+</div>
+<div class="farm-zone">
+    <div class="main-chicken" id="tapChicken">🐔</div>
+    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">Жми на курицу, чтобы несла яйца!</div>
+    <div class="income-badge">⚡ Доход: <span id="eps">1</span> яиц/сек | Цена яйца: <span id="eggPrice">2</span> 💰</div>
+    <div class="coop-grid" id="coopGrid">🐔</div>
+</div>
+<button class="sell-btn" id="sellBtn" onclick="sellEggs()">Продать яйца (+0 💰)</button>
+<div class="tabs">
+    <button class="tab active" onclick="switchTab('chickens', this)">🐔 Курицы</button>
+    <button class="tab" onclick="switchTab('upgrades', this)">🌾 Улучшения</button>
+</div>
+<div class="shop-list" id="shopList"></div>
+<script>
+    if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.expand(); }
+    let state = { coins: 100, eggs: 0, chickens: { basic: 1, brown: 0, gold: 0, cyber: 0 }, feedLevel: 1, tapLevel: 1, lastSave: Date.now() };
+    try { const s = JSON.parse(localStorage.getItem('chickenFarmSave')); if (s && s.chickens) state = s; } catch (e) {}
+    const CHICKEN_TYPES = [
+        { id: 'basic', name: 'Обычная курица', icon: '🐔', rate: 1, baseCost: 50 },
+        { id: 'brown', name: 'Рыжая несушка', icon: '🐓', rate: 4, baseCost: 220 },
+        { id: 'gold', name: 'Золотая курица', icon: '🐥', rate: 15, baseCost: 900 },
+        { id: 'cyber', name: 'Кибер-курица', icon: '🤖', rate: 60, baseCost: 4000 }
+    ];
+    let currentTab = 'chickens';
+    function getEggsPerSec() { return CHICKEN_TYPES.reduce((sum, c) => sum + (state.chickens[c.id] || 0) * c.rate, 0); }
+    function getEggPrice() { return state.feedLevel * 2; }
+    const offlineSec = Math.floor((Date.now() - state.lastSave) / 1000);
+    if (offlineSec > 2) { state.eggs += offlineSec * getEggsPerSec(); }
+    function save() { state.lastSave = Date.now(); try { localStorage.setItem('chickenFarmSave', JSON.stringify(state)); } catch (e) {} }
+    function spawnFloat(x, y, text) {
+        const el = document.createElement('div'); el.className = 'float-text';
+        el.style.left = (x - 20) + 'px'; el.style.top = (y - 20) + 'px'; el.innerText = text;
+        document.body.appendChild(el); setTimeout(() => el.remove(), 800);
+    }
+    document.getElementById('tapChicken').addEventListener('click', (e) => {
+        const gain = state.tapLevel; state.eggs += gain;
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) { window.Telegram.WebApp.HapticFeedback.impactOccurred('light'); }
+        spawnFloat(e.clientX, e.clientY, '+' + gain + ' 🥚'); updateUI();
+    });
+    function sellEggs() {
+        if (state.eggs < 1) return;
+        const count = Math.floor(state.eggs); state.eggs -= count; state.coins += count * getEggPrice();
+        save(); updateUI();
+    }
+    function buyChicken(id) {
+        const type = CHICKEN_TYPES.find(c => c.id === id); const owned = state.chickens[id] || 0;
+        const cost = Math.floor(type.baseCost * Math.pow(1.25, owned));
+        if (state.coins >= cost) { state.coins -= cost; state.chickens[id] = owned + 1; save(); renderShop(); updateUI(); }
+    }
+    function buyUpgrade(type) {
+        if (type === 'feed') {
+            const cost = state.feedLevel * 150;
+            if (state.coins >= cost) { state.coins -= cost; state.feedLevel++; save(); renderShop(); updateUI(); }
+        } else if (type === 'tap') {
+            const cost = state.tapLevel * 120;
+            if (state.coins >= cost) { state.coins -= cost; state.tapLevel++; save(); renderShop(); updateUI(); }
+        }
+    }
+    function switchTab(tab, btn) {
+        currentTab = tab; document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active'); renderShop();
+    }
+    function renderShop() {
+        const list = document.getElementById('shopList'); list.innerHTML = '';
+        if (currentTab === 'chickens') {
+            CHICKEN_TYPES.forEach(c => {
+                const owned = state.chickens[c.id] || 0; const cost = Math.floor(c.baseCost * Math.pow(1.25, owned));
+                list.innerHTML += '<div class="item-card"><div class="item-info"><div class="item-icon">' + c.icon + '</div><div><div class="item-title">' + c.name + ' (' + owned + ')</div><div class="item-desc">+' + c.rate + ' яиц/сек</div></div></div><button class="buy-btn" onclick="buyChicken(\'' + c.id + '\')" ' + (state.coins < cost ? 'disabled' : '') + '>' + cost + ' 💰</button></div>';
+            });
+        } else {
+            const feedCost = state.feedLevel * 150; const tapCost = state.tapLevel * 120;
+            list.innerHTML += '<div class="item-card"><div class="item-info"><div class="item-icon">🌾</div><div><div class="item-title">Элитный корм (Ур. ' + state.feedLevel + ')</div><div class="item-desc">Цена яйца: ' + getEggPrice() + ' ➔ ' + ((state.feedLevel + 1) * 2) + ' 💰</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'feed\')" ' + (state.coins < feedCost ? 'disabled' : '') + '>' + feedCost + ' 💰</button></div>';
+            list.innerHTML += '<div class="item-card"><div class="item-info"><div class="item-icon">👆</div><div><div class="item-title">Сила клика (Ур. ' + state.tapLevel + ')</div><div class="item-desc">Яиц за нажатие: ' + state.tapLevel + ' ➔ ' + (state.tapLevel + 1) + ' 🥚</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'tap\')" ' + (state.coins < tapCost ? 'disabled' : '') + '>' + tapCost + ' 💰</button></div>';
+        }
+    }
+    function updateUI() {
+        document.getElementById('coins').innerText = Math.floor(state.coins) + ' 💰';
+        document.getElementById('eggs').innerText = Math.floor(state.eggs) + ' 🥚';
+        document.getElementById('eps').innerText = getEggsPerSec();
+        document.getElementById('eggPrice').innerText = getEggPrice();
+        const wholeEggs = Math.floor(state.eggs);
+        const sellBtn = document.getElementById('sellBtn');
+        sellBtn.disabled = wholeEggs < 1;
+        sellBtn.innerText = 'Продать яйца (+' + (wholeEggs * getEggPrice()) + ' 💰)';
+
+        let icons = new Array();
+        CHICKEN_TYPES.forEach(c => {
+            for (let i = 0; i < (state.chickens[c.id] || 0); i++) icons.push(c.icon);
+        });
+        document.getElementById('coopGrid').innerText = icons.slice(0, 24).join(' ');
+
+        document.querySelectorAll('.buy-btn').forEach(btn => {
+            btn.disabled = state.coins < parseInt(btn.innerText);
+        });
+    }
+
+    setInterval(() => {
+        state.eggs += getEggsPerSec();
+        save();
+        updateUI();
+    }, 1000);
+
+    renderShop();
+    updateUI();
+</script>
+</body>
+</html>
