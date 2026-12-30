@@ -3,404 +3,216 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D Куриная Ферма</title>
+    <title>3D Ферма: Битва с Лисами</title>
     <script src="https://telegram.org"></script>
     <style>
-        :root {
-            --bg: #121622;
-            --card: #1e2436;
-            --accent: #ffb703;
-            --green: #06d6a0;
-            --text: #ffffff;
-            --muted: #8d99ae;
-        }
+        :root { --bg: #0f131f; --card: #1b2234; --accent: #ffb703; --green: #06d6a0; --red: #ef476f; --star: #c77dff; --text: #ffffff; --muted: #8d99ae; }
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0; padding: 14px 14px 85px 14px;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg); color: var(--text);
-            min-height: 100vh;
-        }
-        .header {
-            display: flex; justify-content: space-between; align-items: center;
-            background: linear-gradient(145deg, #252d42, #1a2030);
-            padding: 12px 16px; border-radius: 18px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1);
-            margin-bottom: 14px; position: sticky; top: 10px; z-index: 10;
-        }
+        body { margin: 0; padding: 12px 12px 85px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        .header { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: linear-gradient(145deg, #232b42, #161c2c); padding: 10px 12px; border-radius: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); margin-bottom: 12px; position: sticky; top: 8px; z-index: 15; border: 1px solid rgba(255,255,255,0.08); }
         .stat { display: flex; flex-direction: column; }
-        .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
-        .stat-val { font-size: 19px; font-weight: 800; color: var(--accent); }
-        .stat-val.eggs { color: #fff; }
-
-        .action-bar { display: flex; gap: 8px; margin-bottom: 16px; }
-        .btn-main {
-            flex: 1; border: none; padding: 14px 10px; border-radius: 14px;
-            font-weight: 800; font-size: 14px; cursor: pointer;
-            box-shadow: 0 5px 0 rgba(0,0,0,0.3); transition: transform 0.1s;
-        }
-        .btn-main:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+        .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; }
+        .stat-val { font-size: 16px; font-weight: 800; color: var(--accent); }
+        .action-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+        .btn-main { flex: 1; border: none; padding: 12px 8px; border-radius: 14px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.35); transition: transform 0.1s; }
+        .btn-main:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.35); }
         .btn-collect { background: linear-gradient(180deg, #ffd166, #ffb703); color: #1a1c29; }
         .btn-sell { background: linear-gradient(180deg, #2ec4b6, #06d6a0); color: #07221a; }
-        .btn-main:disabled { background: #2c3347; color: #6c758d; box-shadow: none; transform: none; }
-
-        .houses-grid { display: flex; flex-direction: column; gap: 16px; }
-        .house-3d {
-            border-radius: 22px; padding: 16px; position: relative;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.4), inset 0 2px 1px rgba(255,255,255,0.2);
-            border-bottom: 6px solid rgba(0,0,0,0.4);
-            transition: transform 0.15s;
-        }
+        .btn-main:disabled { background: #262e42; color: #5c6680; box-shadow: none; transform: none; }
+        .raid-status { background: rgba(239, 71, 111, 0.15); border: 1px solid rgba(239, 71, 111, 0.4); padding: 8px 12px; border-radius: 12px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .houses-grid { display: flex; flex-direction: column; gap: 14px; }
+        .house-3d { border-radius: 20px; padding: 14px; position: relative; box-shadow: 0 10px 22px rgba(0,0,0,0.45), inset 0 2px 1px rgba(255,255,255,0.2); border-bottom: 5px solid rgba(0,0,0,0.45); transition: transform 0.1s; }
         .house-3d:active { transform: scale(0.98); }
-        .theme-wood { background: linear-gradient(145deg, #6f4e37, #4a3222); }
-        .theme-brick { background: linear-gradient(145deg, #9e2a2b, #540b0e); }
-        .theme-gold { background: linear-gradient(145deg, #d4a373, #9c6644); border: 1px solid #ffd166; }
-        .theme-cyber { background: linear-gradient(145deg, #3a0ca3, #240046); border: 1px solid #4cc9f0; }
-
-        .house-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .house-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
-        .house-badge { background: rgba(0,0,0,0.35); padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
-
-        .yard-3d {
-            background: rgba(0,0,0,0.25); border-radius: 16px; padding: 12px;
-            display: flex; justify-content: space-between; align-items: center;
-            box-shadow: inset 0 4px 10px rgba(0,0,0,0.4);
-        }
-        .chickens-row { display: flex; gap: 6px; font-size: 32px; }
-        .chick-bob { display: inline-block; animation: bob 1.4s infinite ease-in-out; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.5)); }
-        .chick-bob:nth-child(2) { animation-delay: 0.2s; }
-        .chick-bob:nth-child(3) { animation-delay: 0.4s; }
-        .chick-bob:nth-child(4) { animation-delay: 0.6s; }
-        .chick-bob:nth-child(5) { animation-delay: 0.8s; }
+        .t-wood { background: linear-gradient(145deg, #6f4e37, #432c1d); }
+        .t-brick { background: linear-gradient(145deg, #9e2a2b, #4f0a0d); }
+        .t-factory { background: linear-gradient(145deg, #3d5a80, #293241); }
+        .t-cyber { background: linear-gradient(145deg, #3a0ca3, #1d0038); border: 1px solid #4cc9f0; }
+        .t-gold { background: linear-gradient(145deg, #d4a373, #8c5828); border: 1px solid #ffd166; }
+        .t-ghost { background: linear-gradient(145deg, #2b2d42, #181a26); border: 1px solid #a8dadc; box-shadow: 0 0 18px rgba(168,218,220,0.25); }
+        .t-galaxy { background: linear-gradient(145deg, #5a189a, #10002b); border: 1px solid #e0aaff; box-shadow: 0 0 22px rgba(199,125,255,0.35); }
+        .house-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .house-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+        .house-badge { background: rgba(0,0,0,0.4); padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+        .yard-3d { background: rgba(0,0,0,0.28); border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 4px 10px rgba(0,0,0,0.45); }
+        .chickens-row { display: flex; gap: 10px; font-size: 32px; }
+        .chick-bob { display: inline-block; animation: bob 1.3s infinite ease-in-out; filter: drop-shadow(0 5px 4px rgba(0,0,0,0.5)); }
+        .chick-ghost { opacity: 0.65; filter: drop-shadow(0 0 8px #a8dadc); }
         @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
-
-        .nest-box {
-            background: radial-gradient(circle, #5c4033 0%, #3b2618 100%);
-            border: 2px solid #8d6e63; border-radius: 50%;
-            width: 64px; height: 64px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            box-shadow: 0 6px 12px rgba(0,0,0,0.5); position: relative;
-        }
-        .nest-eggs { font-size: 20px; line-height: 1; }
-        .nest-count { font-size: 12px; font-weight: 800; color: #ffd166; margin-top: 2px; }
-
-        .progress-wrap { background: rgba(0,0,0,0.4); height: 8px; border-radius: 6px; margin-top: 12px; overflow: hidden; }
+        .nest-box { background: radial-gradient(circle, #5c4033 0%, #3b2618 100%); border: 2px solid #8d6e63; border-radius: 50%; width: 60px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 5px 10px rgba(0,0,0,0.5); }
+        .nest-count { font-size: 11px; font-weight: 800; color: #ffd166; margin-top: 2px; }
+        .progress-wrap { background: rgba(0,0,0,0.45); height: 7px; border-radius: 6px; margin-top: 10px; overflow: hidden; }
         .progress-bar { height: 100%; background: linear-gradient(90deg, #ffd166, #06d6a0); width: 0%; transition: width 0.25s linear; }
-
-        .shop-card {
-            background: var(--card); padding: 14px; border-radius: 18px;
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-        }
-        .shop-left { display: flex; align-items: center; gap: 12px; }
-        .shop-icon { font-size: 34px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
-        .buy-btn {
-            background: var(--accent); color: #121622; border: none;
-            padding: 10px 14px; border-radius: 12px; font-weight: 800;
-            font-size: 13px; cursor: pointer; min-width: 90px;
-            box-shadow: 0 4px 0 #b88200;
-        }
-        .buy-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b88200; }
-        .buy-btn:disabled { background: #2c3347; color: #6c758d; box-shadow: none; transform: none; }
-
-        .bottom-nav {
-            position: fixed; bottom: 0; left: 0; right: 0;
-            background: #181d2c; border-top: 1px solid rgba(255,255,255,0.08);
-            display: flex; padding: 8px 12px 14px 12px; gap: 8px; z-index: 20;
-        }
-        .nav-btn {
-            flex: 1; background: transparent; border: none; color: var(--muted);
-            display: flex; flex-direction: column; align-items: center; gap: 3px;
-            font-size: 11px; font-weight: 700; padding: 6px; border-radius: 12px; cursor: pointer;
-        }
+        .shop-card { background: var(--card); padding: 12px 14px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .shop-left { display: flex; align-items: center; gap: 10px; }
+        .shop-icon { font-size: 30px; }
+        .buy-btn { background: var(--accent); color: #121622; border: none; padding: 9px 12px; border-radius: 11px; font-weight: 800; font-size: 12px; cursor: pointer; min-width: 86px; box-shadow: 0 3px 0 #b88200; }
+        .buy-btn.star-btn { background: var(--star); color: #120024; box-shadow: 0 3px 0 #7b2cbf; }
+        .buy-btn:active { transform: translateY(2px); }
+        .buy-btn:disabled { background: #262e42; color: #5c6680; box-shadow: none; transform: none; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #141926; border-top: 1px solid rgba(255,255,255,0.08); display: flex; padding: 6px 8px 12px 8px; gap: 4px; z-index: 20; }
+        .nav-btn { flex: 1; background: transparent; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; padding: 6px 2px; border-radius: 10px; cursor: pointer; }
         .nav-btn.active { background: rgba(255, 183, 3, 0.15); color: var(--accent); }
-        .nav-icon { font-size: 20px; }
-
-        .float-text {
-            position: fixed; pointer-events: none; font-weight: 800; font-size: 18px;
-            color: #ffd166; text-shadow: 0 2px 6px rgba(0,0,0,0.8); z-index: 50;
-            animation: floatUp 0.9s ease-out forwards;
-        }
+        .nav-icon { font-size: 18px; }
+        .modal-raid { position: fixed; inset: 0; background: rgba(10, 5, 15, 0.92); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        .fox-target { font-size: 90px; cursor: pointer; transition: transform 0.08s; filter: drop-shadow(0 0 20px rgba(239,71,111,0.7)); margin: 16px 0; }
+        .fox-target:active { transform: scale(0.85); }
+        .hp-bar-bg { width: 100%; max-width: 300px; height: 22px; background: #2b192e; border-radius: 12px; overflow: hidden; border: 2px solid var(--red); margin-bottom: 10px; }
+        .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #ef476f, #ff9f1c); width: 100%; transition: width 0.1s; }
+        .float-text { position: fixed; pointer-events: none; font-weight: 800; font-size: 17px; color: #ffd166; text-shadow: 0 2px 6px rgba(0,0,0,0.9); z-index: 150; animation: floatUp 0.8s ease-out forwards; }
         @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-45px) scale(1.2); } }
     </style>
 </head>
 <body>
-
 <div class="header">
-    <div class="stat">
-        <span class="stat-label">МОНЕТЫ</span>
-        <span class="stat-val" id="coins">150 💰</span>
-    </div>
-    <div class="stat" style="text-align: center;">
-        <span class="stat-label">ЦЕНА ЯЙЦА</span>
-        <span class="stat-val" style="color: #4cc9f0;" id="eggPrice">3 💰</span>
-    </div>
-    <div class="stat" style="text-align: right;">
-        <span class="stat-label">НА СКЛАДЕ</span>
-        <span class="stat-val eggs" id="eggs">0 🥚</span>
-    </div>
+    <div class="stat"><span class="stat-label">МОНЕТЫ</span><span class="stat-val" id="coins">120</span></div>
+    <div class="stat" style="text-align: center;"><span class="stat-label">ЗВЁЗДЫ</span><span class="stat-val" style="color: var(--star);" id="stars">0 ⭐</span></div>
+    <div class="stat" style="text-align: right;"><span class="stat-label">ЯЙЦА</span><span class="stat-val" style="color: #fff;" id="eggs">0 🥚</span></div>
 </div>
 
 <div id="tab-farm">
+    <div class="raid-status">
+        <span>🦊 Армия лис (Ур. <b id="raidLvl">1</b>) через: <b id="raidTimer">45</b>с</span>
+        <span>🛡️ Сила охраны: <b id="defPower">5</b>/с</span>
+    </div>
     <div class="action-bar">
-        <button class="btn-main btn-collect" id="collectAllBtn" onclick="collectAll()">🧺 Собрать (0 🥚)</button>
+        <button class="btn-main btn-collect" id="collectAllBtn" onclick="collectAll()">🧺 Собрать (0)</button>
         <button class="btn-main btn-sell" id="sellBtn" onclick="sellEggs()">💰 Продать (+0)</button>
     </div>
     <div class="houses-grid" id="housesGrid"></div>
 </div>
 
 <div id="tab-shop" style="display: none;">
-    <h3 style="margin: 0 0 12px 4px; font-size: 16px;">🏠 Покупка кур и 3D-домиков</h3>
+    <h3 style="margin: 0 0 10px 4px; font-size: 15px;">🏠 Амбары (макс. 3 птицы в каждом)</h3>
     <div id="shopList"></div>
 </div>
 
 <div id="tab-upgrades" style="display: none;">
-    <h3 style="margin: 0 0 12px 4px; font-size: 16px;">⚡ Улучшения фермы</h3>
+    <h3 style="margin: 0 0 10px 4px; font-size: 15px;">⚡ Прокачка и Охрана от лис</h3>
     <div id="upgradesList"></div>
 </div>
 
-<div class="bottom-nav">
-    <button class="nav-btn active" onclick="openTab('farm', this)">
-        <span class="nav-icon">🏡</span>
-        <span>Ферма</span>
-    </button>
-    <button class="nav-btn" onclick="openTab('shop', this)">
-        <span class="nav-icon">🛒</span>
-        <span>Магазин</span>
-    </button>
-    <button class="nav-btn" onclick="openTab('upgrades', this)">
-        <span class="nav-icon">⚡</span>
-        <span>Улучшения</span>
-    </button>
+<div id="tab-prestige" style="display: none;">
+    <div class="shop-card" style="flex-direction: column; text-align: center; gap: 10px; border: 1px solid var(--star);">
+        <div style="font-size: 40px;">🌌⭐</div>
+        <div style="font-weight: 800; font-size: 17px;">Перерождение Фермы</div>
+        <div style="font-size: 12px; color: var(--muted);">Сбрось обычных кур и монеты, чтобы получить <b>Звёзды ⭐</b>! Каждая звезда даёт <b>+25% к цене яиц</b> навсегда и открывает элитных уток в магазине.</div>
+        <div style="font-size: 15px; font-weight: 800; color: var(--star);">Доступно сейчас: +<span id="prestigeGain">0</span> ⭐</div>
+        <button class="buy-btn star-btn" style="width: 100%; padding: 12px; font-size: 14px;" id="prestigeBtn" onclick="doPrestige()">Переродиться (нужно 100K 💰)</button>
+    </div>
 </div>
 
+<div class="bottom-nav">
+    <button class="nav-btn active" onclick="openTab('farm', this)"><span class="nav-icon">🏡</span><span>Ферма</span></button>
+    <button class="nav-btn" onclick="openTab('shop', this)"><span class="nav-icon">🛒</span><span>Амбары</span></button>
+    <button class="nav-btn" onclick="openTab('upgrades', this)"><span class="nav-icon">⚔️</span><span>Охрана</span></button>
+    <button class="nav-btn" onclick="openTab('prestige', this)"><span class="nav-icon">⭐</span><span>Престиж</span></button>
+</div>
+
+<div class="modal-raid" id="raidModal">
+    <div style="font-size: 22px; font-weight: 900; color: #ef476f;">🚨 НАБЕГ АРМИИ ЛИС! 🚨</div>
+    <div style="font-size: 13px; color: #fff; margin-top: 6px;">Тапай по лисам, чтобы отбить атаку! Осталось: <b id="battleTime">15</b> сек</div>
+    <div class="fox-target" onclick="hitFox(event)">🦊🐺🦊</div>
+    <div class="hp-bar-bg"><div class="hp-bar-fill" id="foxHpBar"></div></div>
+    <div style="font-size: 14px; font-weight: 800; color: #ffb703;" id="foxHpText">HP: 100 / 100</div>
+    <div style="font-size: 11px; color: #8d99ae; margin-top: 12px;">Если проиграешь — лисы утащат до 5 твоих птиц!</div>
+</div>
 <script>
-    if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.expand(); }
-
-    const HOUSES = [
-        { id: 'wood', name: 'Деревянный сарай', houseIcon: '🏡', chickIcon: '🐔', theme: 'theme-wood', baseCost: 60, eggsPerCycle: 1, cycleSec: 3 },
-        { id: 'brick', name: 'Кирпичный курятник', houseIcon: '🏠', chickIcon: '🐓', theme: 'theme-brick', baseCost: 300, eggsPerCycle: 4, cycleSec: 4 },
-        { id: 'gold', name: 'Золотой дворец', houseIcon: '🏰', chickIcon: '🐥', theme: 'theme-gold', baseCost: 1400, eggsPerCycle: 15, cycleSec: 5 },
-        { id: 'cyber', name: 'Кибер-инкубатор', houseIcon: '🛸', chickIcon: '🤖', theme: 'theme-cyber', baseCost: 6000, eggsPerCycle: 65, cycleSec: 5 }
-    ];
-
-    let state = {
-        coins: 150,
-        warehouseEggs: 0,
-        chicks: { wood: 1, brick: 0, gold: 0, cyber: 0 },
-        nests: { wood: 0, brick: 0, gold: 0, cyber: 0 },
-        progress: { wood: 0, brick: 0, gold: 0, cyber: 0 },
-        feedLevel: 1,
-        speedLevel: 1,
-        autoCollect: false
-    };
-
-    try {
-        const saved = JSON.parse(localStorage.getItem('farm3dSave'));
-        if (saved && saved.chicks) state = Object.assign(state, saved);
-    } catch (e) {}
-
-    function save() {
-        try { localStorage.setItem('farm3dSave', JSON.stringify(state)); } catch (e) {}
-    }
-    function getEggPrice() { return state.feedLevel * 3; }
-    function getSpeedMult() { return 1 + (state.speedLevel - 1) * 0.25; }
-
-    function spawnFloat(x, y, text) {
-        const el = document.createElement('div');
-        el.className = 'float-text';
-        el.style.left = (x - 25) + 'px'; el.style.top = (y - 20) + 'px';
-        el.innerText = text;
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 900);
-    }
-
-    function collectHouse(id, event) {
-        const count = Math.floor(state.nests[id] || 0);
-        if (count < 1) return;
-        state.warehouseEggs += count;
-        state.nests[id] = 0;
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-            window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
-        }
-        if (event) spawnFloat(event.clientX, event.clientY, '+' + count + ' 🥚');
-        save(); updateUI();
-    }
-
-    function collectAll() {
-        let total = 0;
-        HOUSES.forEach(h => {
-            const c = Math.floor(state.nests[h.id] || 0);
-            if (c > 0) { total += c; state.nests[h.id] = 0; }
-        });
-        if (total > 0) { state.warehouseEggs += total; save(); updateUI(); }
-    }
-
-    function sellEggs() {
-        const count = Math.floor(state.warehouseEggs);
-        if (count < 1) return;
-        state.warehouseEggs -= count;
-        state.coins += count * getEggPrice();
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-        }
-        save(); updateUI();
-    }
-
-    function buyChick(id) {
-        const h = HOUSES.find(x => x.id === id);
-        const owned = state.chicks[id] || 0;
-        if (owned >= 5) return;
-        const cost = Math.floor(h.baseCost * Math.pow(1.45, owned));
-        if (state.coins >= cost) {
-            state.coins -= cost;
-            state.chicks[id] = owned + 1;
-            save(); renderHouses(); renderShop(); updateUI();
-        }
-    }
-
-    function buyUpgrade(type) {
-        if (type === 'feed') {
-            const cost = state.feedLevel * 180;
-            if (state.coins >= cost) { state.coins -= cost; state.feedLevel++; save(); renderUpgrades(); updateUI(); }
-        } else if (type === 'speed') {
-            const cost = state.speedLevel * 250;
-            if (state.coins >= cost) { state.coins -= cost; state.speedLevel++; save(); renderUpgrades(); updateUI(); }
-        } else if (type === 'auto') {
-            if (!state.autoCollect && state.coins >= 1000) {
-                state.coins -= 1000; state.autoCollect = true; save(); renderUpgrades(); updateUI();
-            }
-        }
-    }
-
-    function openTab(name, btn) {
-        document.getElementById('tab-farm').style.display = name === 'farm' ? 'block' : 'none';
-        document.getElementById('tab-shop').style.display = name === 'shop' ? 'block' : 'none';
-        document.getElementById('tab-upgrades').style.display = name === 'upgrades' ? 'block' : 'none';
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (name === 'shop') renderShop();
-        if (name === 'upgrades') renderUpgrades();
-    }
-
-    function renderHouses() {
-        const grid = document.getElementById('housesGrid');
-        grid.innerHTML = '';
-        HOUSES.forEach(h => {
-            const count = state.chicks[h.id] || 0;
-            if (count === 0) return;
-            let chicksHtml = '';
-            for (let i = 0; i < count; i++) chicksHtml += '<span class="chick-bob">' + h.chickIcon + '</span>';
-            grid.innerHTML +=
-                '<div class="house-3d ' + h.theme + '" onclick="collectHouse(\'' + h.id + '\', event)">' +
-                    '<div class="house-top">' +
-                        '<div class="house-title">' + h.houseIcon + ' ' + h.name + '</div>' +
-                        '<div class="house-badge">🐔 ' + count + '/5 • +' + (count * h.eggsPerCycle) + ' 🥚</div>' +
-                    '</div>' +
-                    '<div class="yard-3d">' +
-                        '<div class="chickens-row">' + chicksHtml + '</div>' +
-                        '<div class="nest-box">' +
-                            '<div class="nest-eggs">🪺</div>' +
-                            '<div class="nest-count" id="nest-' + h.id + '">0 🥚</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="progress-wrap"><div class="progress-bar" id="prog-' + h.id + '"></div></div>' +
-                '</div>';
-        });
-    }
-
-    function renderShop() {
-        const list = document.getElementById('shopList');
-        list.innerHTML = '';
-        HOUSES.forEach(h => {
-            const owned = state.chicks[h.id] || 0;
-            const isMax = owned >= 5;
-            const cost = Math.floor(h.baseCost * Math.pow(1.45, owned));
-            const title = owned === 0 ? 'Построить: ' + h.name : h.name + ' (' + owned + '/5 кур)';
-            list.innerHTML +=
-                '<div class="shop-card">' +
-                    '<div class="shop-left">' +
-                        '<div class="shop-icon">' + h.houseIcon + '</div>' +
-                        '<div>' +
-                            '<div style="font-weight:700;font-size:15px;">' + title + '</div>' +
-                            '<div style="font-size:12px;color:#8d99ae;">+' + h.eggsPerCycle + ' 🥚 каждые ' + h.cycleSec + ' сек</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<button class="buy-btn" onclick="buyChick(\'' + h.id + '\')" ' + (isMax || state.coins < cost ? 'disabled' : '') + '>' +
-                        (isMax ? 'МАКС' : cost + ' 💰') +
-                    '</button>' +
-                '</div>';
-        });
-    }
-
-    function renderUpgrades() {
-        const list = document.getElementById('upgradesList');
-        const feedCost = state.feedLevel * 180;
-        const speedCost = state.speedLevel * 250;
-        list.innerHTML =
-            '<div class="shop-card">' +
-                '<div class="shop-left"><div class="shop-icon">🌾</div><div><div style="font-weight:700;font-size:15px;">Элитный корм (Ур. ' + state.feedLevel + ')</div><div style="font-size:12px;color:#8d99ae;">Цена яйца: ' + getEggPrice() + ' ➔ ' + ((state.feedLevel + 1) * 3) + ' 💰</div></div></div>' +
-                '<button class="buy-btn" onclick="buyUpgrade(\'feed\')" ' + (state.coins < feedCost ? 'disabled' : '') + '>' + feedCost + ' 💰</button>' +
-            '</div>' +
-            '<div class="shop-card">' +
-                '<div class="shop-left"><div class="shop-icon">⏱️</div><div><div style="font-weight:700;font-size:15px;">Витамины скорости (Ур. ' + state.speedLevel + ')</div><div style="font-size:12px;color:#8d99ae;">Скорость сноса яиц: x' + getSpeedMult().toFixed(2) + '</div></div></div>' +
-                '<button class="buy-btn" onclick="buyUpgrade(\'speed\')" ' + (state.coins < speedCost ? 'disabled' : '') + '>' + speedCost + ' 💰</button>' +
-            '</div>' +
-            '<div class="shop-card">' +
-                '<div class="shop-left"><div class="shop-icon">🤖</div><div><div style="font-weight:700;font-size:15px;">Дрон-сборщик яиц</div><div style="font-size:12px;color:#8d99ae;">Сам переносит яйца из гнёзд на склад</div></div></div>' +
-                '<button class="buy-btn" onclick="buyUpgrade(\'auto\')" ' + (state.autoCollect || state.coins < 1000 ? 'disabled' : '') + '>' + (state.autoCollect ? 'КУПЛЕНО' : '1000 💰') + '</button>' +
-            '</div>';
-    }
-
-    function updateUI() {
-        document.getElementById('coins').innerText = Math.floor(state.coins) + ' 💰';
-        document.getElementById('eggs').innerText = Math.floor(state.warehouseEggs) + ' 🥚';
-        document.getElementById('eggPrice').innerText = getEggPrice() + ' 💰';
-
-        let totalNest = 0;
-        HOUSES.forEach(h => {
-            const n = Math.floor(state.nests[h.id] || 0);
-            totalNest += n;
-            const nestEl = document.getElementById('nest-' + h.id);
-            if (nestEl) nestEl.innerText = n + ' 🥚';
-            const progEl = document.getElementById('prog-' + h.id);
-            if (progEl) progEl.style.width = Math.min(100, (state.progress[h.id] / h.cycleSec) * 100) + '%';
-        });
-
-        const colBtn = document.getElementById('collectAllBtn');
-        colBtn.disabled = totalNest < 1;
-        colBtn.innerText = '🧺 Собрать (' + totalNest + ' 🥚)';
-
-        const whole = Math.floor(state.warehouseEggs);
-        const sellBtn = document.getElementById('sellBtn');
-        sellBtn.disabled = whole < 1;
-        sellBtn.innerText = '💰 Продать (+' + (whole * getEggPrice()) + ')';
-    }
-
-    setInterval(() => {
-        const dt = 0.25 * getSpeedMult();
-        HOUSES.forEach(h => {
-            const count = state.chicks[h.id] || 0;
-            if (count > 0) {
-                state.progress[h.id] = (state.progress[h.id] || 0) + dt;
-                if (state.progress[h.id] >= h.cycleSec) {
-                    state.progress[h.id] = 0;
-                    const produced = count * h.eggsPerCycle;
-                    if (state.autoCollect) {
-                        state.warehouseEggs += produced;
-                    } else {
-                        state.nests[h.id] = (state.nests[h.id] || 0) + produced;
-                    }
-                }
-            }
-        });
-        save();
-        updateUI();
-    }, 250);
-
-    renderHouses();
-    updateUI();
+if(window.Telegram&&window.Telegram.WebApp){window.Telegram.WebApp.expand();}
+const HOUSES=[
+{id:'wood',name:'Деревянный сарай',hIcon:'🏡',cIcon:'🐔',theme:'t-wood',currency:'coins',baseCost:80,eggs:1,sec:4},
+{id:'brick',name:'Кирпичный курятник',hIcon:'🏠',cIcon:'🐓',theme:'t-brick',currency:'coins',baseCost:650,eggs:5,sec:5},
+{id:'factory',name:'Птицефабрика',hIcon:'🏭',cIcon:'🦃',theme:'t-factory',currency:'coins',baseCost:5500,eggs:28,sec:6},
+{id:'cyber',name:'Кибер-инкубатор',hIcon:'🤖',cIcon:'🦾',theme:'t-cyber',currency:'coins',baseCost:45000,eggs:160,sec:6},
+{id:'gold',name:'Золотой дворец',hIcon:'👑',cIcon:'🦆',theme:'t-gold',currency:'stars',baseCost:3,eggs:900,sec:5},
+{id:'ghost',name:'Астральный портал',hIcon:'👻',cIcon:'🦢',theme:'t-ghost',currency:'stars',baseCost:12,eggs:4500,sec:5},
+{id:'galaxy',name:'Галактическая база',hIcon:'🌌',cIcon:'🛸',theme:'t-galaxy',currency:'stars',baseCost:40,eggs:22000,sec:4}
+];
+let state={coins:120,stars:0,warehouseEggs:0,chicks:{wood:1,brick:0,factory:0,cyber:0,gold:0,ghost:0,galaxy:0},nests:{wood:0,brick:0,factory:0,cyber:0,gold:0,ghost:0,galaxy:0},progress:{wood:0,brick:0,factory:0,cyber:0,gold:0,ghost:0,galaxy:0},feedLevel:1,speedLevel:1,weaponLevel:1,dogLevel:0,autoCollect:false,raidTimer:50,raidsWon:0};
+try{const s=JSON.parse(localStorage.getItem('farm3dV2'));if(s&&s.chicks)state=Object.assign(state,s);}catch(e){}
+let battle={active:false,hp:100,maxHp:100,timeLeft:15};
+function fmt(n){if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString();}
+function save(){try{localStorage.setItem('farm3dV2',JSON.stringify(state));}catch(e){}}
+function getEggPrice(){return Math.floor((state.feedLevel*2)*(1+state.stars*0.25));}
+function getSpeedMult(){return 1+(state.speedLevel-1)*0.2;}
+function getTotalBirds(){return Object.values(state.chicks).reduce((a,b)=>a+b,0);}
+function getTapDamage(){return 10+(state.weaponLevel-1)*15;}
+function getAutoDef(){return state.dogLevel*12;}
+function spawnFloat(x,y,t,c){const el=document.createElement('div');el.className='float-text';el.style.left=(x-25)+'px';el.style.top=(y-20)+'px';if(c)el.style.color=c;el.innerText=t;document.body.appendChild(el);setTimeout(()=>el.remove(),800);}
+function collectHouse(id,e){const c=Math.floor(state.nests[id]||0);if(c<1)return;state.warehouseEggs+=c;state.nests[id]=0;if(e)spawnFloat(e.clientX,e.clientY,'+'+fmt(c)+' 🥚');save();updateUI();}
+function collectAll(){let t=0;HOUSES.forEach(h=>{const c=Math.floor(state.nests[h.id]||0);if(c>0){t+=c;state.nests[h.id]=0;}});if(t>0){state.warehouseEggs+=t;save();updateUI();}}
+function sellEggs(){const c=Math.floor(state.warehouseEggs);if(c<1)return;state.warehouseEggs-=c;state.coins+=c*getEggPrice();save();updateUI();}
+function buyChick(id){const h=HOUSES.find(x=>x.id===id);const o=state.chicks[id]||0;if(o>=3)return;const cost=h.currency==='coins'?Math.floor(h.baseCost*Math.pow(1.85,o)):Math.floor(h.baseCost*Math.pow(1.6,o));if(h.currency==='coins'&&state.coins>=cost){state.coins-=cost;state.chicks[id]=o+1;save();renderHouses();renderShop();updateUI();}else if(h.currency==='stars'&&state.stars>=cost){state.stars-=cost;state.chicks[id]=o+1;save();renderHouses();renderShop();updateUI();}}
+function buyUpgrade(type){
+if(type==='feed'){const c=Math.floor(150*Math.pow(1.65,state.feedLevel-1));if(state.coins>=c){state.coins-=c;state.feedLevel++;save();renderUpgrades();updateUI();}}
+else if(type==='speed'){const c=Math.floor(250*Math.pow(1.75,state.speedLevel-1));if(state.coins>=c){state.coins-=c;state.speedLevel++;save();renderUpgrades();updateUI();}}
+else if(type==='weapon'){const c=Math.floor(200*Math.pow(1.6,state.weaponLevel-1));if(state.coins>=c){state.coins-=c;state.weaponLevel++;save();renderUpgrades();updateUI();}}
+else if(type==='dog'){const c=Math.floor(350*Math.pow(1.7,state.dogLevel));if(state.coins>=c){state.coins-=c;state.dogLevel++;save();renderUpgrades();updateUI();}}
+else if(type==='auto'){if(!state.autoCollect&&state.coins>=2500){state.coins-=2500;state.autoCollect=true;save();renderUpgrades();updateUI();}}
+}
+function getPrestigeGain(){return state.coins<100000?0:Math.floor(Math.sqrt(state.coins/25000));}
+function doPrestige(){const g=getPrestigeGain();if(g<1)return;state.stars+=g;state.coins=150;state.warehouseEggs=0;state.chicks={wood:1,brick:0,factory:0,cyber:0,gold:state.chicks.gold,ghost:state.chicks.ghost,galaxy:state.chicks.galaxy};state.nests={wood:0,brick:0,factory:0,cyber:0,gold:0,ghost:0,galaxy:0};state.feedLevel=1;state.speedLevel=1;save();renderHouses();updateUI();alert('⭐ Перерождение успешно! Получено +'+g+' звёзд!');}
+function startRaid(){const b=getTotalBirds();if(b<=1){state.raidTimer=50;return;}battle.active=true;battle.maxHp=Math.floor(60+Math.pow(b,1.55)*35+state.raidsWon*40);battle.hp=battle.maxHp;battle.timeLeft=15;document.getElementById('raidModal').style.display='flex';updateBattleUI();}
+function hitFox(e){if(!battle.active)return;const d=getTapDamage();battle.hp-=d;if(e)spawnFloat(e.clientX,e.clientY,'-'+fmt(d)+' 💥','#ef476f');if(battle.hp<=0)finishRaid(true);else updateBattleUI();}
+function finishRaid(won){
+battle.active=false;document.getElementById('raidModal').style.display='none';state.raidTimer=55;
+if(won){state.raidsWon++;const r=Math.floor(100+getTotalBirds()*80*getEggPrice());state.coins+=r;alert('🎉 ПОБЕДА! Армия лис разбита! Трофей: +'+fmt(r)+' 💰');}
+else{let st=0;for(let h of[...HOUSES].reverse()){while(state.chicks[h.id]>0&&st<5&&getTotalBirds()>1){state.chicks[h.id]--;st++;}}renderHouses();alert('🦊 ПОРАЖЕНИЕ! Лисы прорвались и утащили '+st+' птиц!');}
+save();updateUI();
+}
+function updateBattleUI(){document.getElementById('battleTime').innerText=Math.ceil(battle.timeLeft);document.getElementById('foxHpText').innerText=fmt(Math.max(0,battle.hp))+' / '+fmt(battle.maxHp);document.getElementById('foxHpBar').style.width=Math.max(0,(battle.hp/battle.maxHp)*100)+'%';}
+function openTab(n,btn){['farm','shop','upgrades','prestige'].forEach(t=>document.getElementById('tab-'+t).style.display=t===n?'block':'none');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(n==='shop')renderShop();if(n==='upgrades')renderUpgrades();if(n==='prestige'){const g=getPrestigeGain();document.getElementById('prestigeGain').innerText=g;document.getElementById('prestigeBtn').disabled=g<1;}}
+function renderHouses(){const g=document.getElementById('housesGrid');g.innerHTML='';HOUSES.forEach(h=>{const c=state.chicks[h.id]||0;if(c===0)return;let ch='';for(let i=0;i<c;i++)ch+='<span class="chick-bob '+(h.id==='ghost'?'chick-ghost':'')+'">'+h.cIcon+'</span>';g.innerHTML+='<div class="house-3d '+h.theme+'" onclick="collectHouse(\''+h.id+'\',event)"><div class="house-top"><div class="house-title">'+h.hIcon+' '+h.name+'</div><div class="house-badge">🐦 '+c+'/3 • +'+fmt(c*h.eggs)+' 🥚</div></div><div class="yard-3d"><div class="chickens-row">'+ch+'</div><div class="nest-box"><div style="font-size:18px;">🪺</div><div class="nest-count" id="nest-'+h.id+'">0</div></div></div><div class="progress-wrap"><div class="progress-bar" id="prog-'+h.id+'"></div></div></div>';});}
+function renderShop(){const l=document.getElementById('shopList');l.innerHTML='';HOUSES.forEach(h=>{const o=state.chicks[h.id]||0;const m=o>=3;const cost=h.currency==='coins'?Math.floor(h.baseCost*Math.pow(1.85,o)):Math.floor(h.baseCost*Math.pow(1.6,o));const ok=h.currency==='coins'?state.coins>=cost:state.stars>=cost;const ic=h.currency==='coins'?'💰':'⭐';l.innerHTML+='<div class="shop-card"><div class="shop-left"><div class="shop-icon">'+h.hIcon+'</div><div><div style="font-weight:700;font-size:15px;">'+h.name+' ('+o+'/3)</div><div style="font-size:12px;color:#8d99ae;">+'+fmt(h.eggs)+' 🥚 / '+h.sec+' сек</div></div></div><button class="buy-btn '+(h.currency==='stars'?'star-btn':'')+'" onclick="buyChick(\''+h.id+'\')" '+(m||!ok?'disabled':'')+'>'+(m?'МАКС (3/3)':fmt(cost)+' '+ic)+'</button></div>';});}
+function renderUpgrades(){
+const l=document.getElementById('upgradesList');
+const fc=Math.floor(150*Math.pow(1.65,state.feedLevel-1));
+const sc=Math.floor(250*Math.pow(1.75,state.speedLevel-1));
+const wc=Math.floor(200*Math.pow(1.6,state.weaponLevel-1));
+const dc=Math.floor(350*Math.pow(1.7,state.dogLevel));
+l.innerHTML=
+'<div class="shop-card"><div class="shop-left"><div class="shop-icon">🔫</div><div><div style="font-weight:700;font-size:15px;">Дробовик (Ур. '+state.weaponLevel+')</div><div style="font-size:12px;color:#8d99ae;">Урон по лисам: '+fmt(getTapDamage())+' 💥</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'weapon\')" '+(state.coins<wc?'disabled':'')+'>'+fmt(wc)+' 💰</button></div>'+
+'<div class="shop-card"><div class="shop-left"><div class="shop-icon">🐕</div><div><div style="font-weight:700;font-size:15px;">Сторожевые псы ('+state.dogLevel+')</div><div style="font-size:12px;color:#8d99ae;">Авто-урон: '+fmt(getAutoDef())+'/сек</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'dog\')" '+(state.coins<dc?'disabled':'')+'>'+fmt(dc)+' 💰</button></div>'+
+'<div class="shop-card"><div class="shop-left"><div class="shop-icon">🌾</div><div><div style="font-weight:700;font-size:15px;">Элитный корм (Ур. '+state.feedLevel+')</div><div style="font-size:12px;color:#8d99ae;">Цена яйца: '+fmt(getEggPrice())+' 💰</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'feed\')" '+(state.coins<fc?'disabled':'')+'>'+fmt(fc)+' 💰</button></div>'+
+'<div class="shop-card"><div class="shop-left"><div class="shop-icon">⏱️</div><div><div style="font-weight:700;font-size:15px;">Витамины (Ур. '+state.speedLevel+')</div><div style="font-size:12px;color:#8d99ae;">Скорость: x'+getSpeedMult().toFixed(1)+'</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'speed\')" '+(state.coins<sc?'disabled':'')+'>'+fmt(sc)+' 💰</button></div>'+
+'<div class="shop-card"><div class="shop-left"><div class="shop-icon">🤖</div><div><div style="font-weight:700;font-size:15px;">Дрон-сборщик</div><div style="font-size:12px;color:#8d99ae;">Автосбор на склад</div></div></div><button class="buy-btn" onclick="buyUpgrade(\'auto\')" '+(state.autoCollect||state.coins<2500?'disabled':'')+'>'+(state.autoCollect?'КУПЛЕНО':'2.5K 💰')+'</button></div>';
+}
+function updateUI(){
+document.getElementById('coins').innerText=fmt(state.coins)+' 💰';
+document.getElementById('stars').innerText=fmt(state.stars)+' ⭐';
+document.getElementById('eggs').innerText=fmt(state.warehouseEggs)+' 🥚';
+document.getElementById('raidTimer').innerText=Math.ceil(state.raidTimer);
+document.getElementById('raidLvl').innerText=state.raidsWon+1;
+document.getElementById('defPower').innerText=fmt(getAutoDef());
+let tot=0;
+HOUSES.forEach(h=>{
+const n=Math.floor(state.nests[h.id]||0);tot+=n;
+const ne=document.getElementById('nest-'+h.id);if(ne)ne.innerText=fmt(n);
+const pe=document.getElementById('prog-'+h.id);if(pe)pe.style.width=Math.min(100,(state.progress[h.id]/h.sec)*100)+'%';
+});
+const cb=document.getElementById('collectAllBtn');cb.disabled=tot<1;cb.innerText='🧺 Собрать ('+fmt(tot)+')';
+const w=Math.floor(state.warehouseEggs);const sb=document.getElementById('sellBtn');sb.disabled=w<1;sb.innerText='💰 Продать (+'+fmt(w*getEggPrice())+')';
+}
+setInterval(()=>{
+if(battle.active){
+battle.timeLeft-=0.25;battle.hp-=getAutoDef()*0.25;
+if(battle.hp<=0)finishRaid(true);else if(battle.timeLeft<=0)finishRaid(false);else updateBattleUI();
+return;
+}
+if(getTotalBirds()>1){state.raidTimer-=0.25;if(state.raidTimer<=0)startRaid();}
+const dt=0.25*getSpeedMult();
+HOUSES.forEach(h=>{
+const c=state.chicks[h.id]||0;
+if(c>0){
+state.progress[h.id]=(state.progress[h.id]||0)+dt;
+if(state.progress[h.id]>=h.sec){
+state.progress[h.id]=0;const p=c*h.eggs;
+if(state.autoCollect)state.warehouseEggs+=p;else state.nests[h.id]=(state.nests[h.id]||0)+p;
+}
+}
+});
+save();updateUI();
+},250);
+renderHouses();updateUI();
 </script>
 </body>
 </html>
-
